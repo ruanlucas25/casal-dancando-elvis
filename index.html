@@ -6,7 +6,11 @@
 </head><body><canvas id="c"></canvas>
 <script>
 "use strict";
-/* Casal dançando v8 — valsa e bonecos melhorados com pesquisa (29/12/2026):
+/* Casal dançando v9 — escritas mais demoradas: cada linha fica 4,5s
+   (8 linhas = 36s), entrada suave letra por letra, saída suave;
+   valsa e coreografia desaceleradas proporcionalmente (compasso de 4,5s,
+   giro completo em 36s, volta 9–13,5s, inclinação 22,5–27s).
+   Base v8 — valsa e bonecos melhorados com pesquisa (29/12/2026):
    antecipação antes da volta/inclinação, arcos nas mãos e braços livres,
    overlapping com atrasos por camada (cabeça, ombros, cabelo, saia),
    respiração e piscada como ação secundária, frame firme da valsa,
@@ -156,17 +160,17 @@ function ik(a,b,l1,l2,pole){
  return [a[0]+Math.cos(ang)*l1,a[1]+Math.sin(ang)*l1];
 }
 function pose(t){
- const bar=((t%24)+24)%24, beat=t*Math.PI*2/3;       // valsa 3/4, compasso de 3s
+ const bar=((t%36)+36)%36, beat=t*Math.PI*2/4.5;     // valsa 3/4, compasso de 4,5s (junto com cada linha)
  const sway=Math.sin(beat), bob=Math.abs(Math.sin(beat));
  /* rise & fall da valsa: desce no tempo 1, sobe no 2 e 3, baixa no fim */
- const bp=((t%3)+3)%3/3;
+ const bp=((t%4.5)+4.5)%4.5/4.5;
  const rise=smooth(0.08,0.55,bp)*(1-smooth(0.82,1.0,bp));
  const lower=1-rise;
- /* giro contínuo: uma volta completa do casal em 24s em volta do centro comum,
+ /* giro contínuo: uma volta completa do casal em 36s em volta do centro comum,
     deslizando pelo salão numa trajetória oval ampla */
- const orbit=t*Math.PI*2/24;
- const travelX=Math.sin(t*Math.PI*2/24)*34;
- const travelY=Math.cos(t*Math.PI*2/24)*10;
+ const orbit=t*Math.PI*2/36;
+ const travelX=Math.sin(t*Math.PI*2/36)*34;
+ const travelY=Math.cos(t*Math.PI*2/36)*10;
  const cx=262+travelX, floorY=765+travelY;
  const offX=62*Math.cos(orbit);                      // separação lateral do casal
  const depthM=Math.sin(orbit), depthW=-Math.sin(orbit);
@@ -175,16 +179,16 @@ function pose(t){
  const profW=profM;
  const side=offX>=0?1:-1;                            // lado em que ela está
  const inner=Math.tanh(offX/20);                     // ombro interno troca suave no cruzamento
- const spin=smooth(6,6.7,bar)*(1-smooth(8.3,9,bar));
+ const spin=smooth(9,10.05,bar)*(1-smooth(12.45,13.5,bar));
  /* antecipação: agacha e recolhe um pouquinho antes da volta e da inclinação,
     com overshoot curto ao assentar depois */
- const antic=(smooth(5.45,6.0,bar)*(1-smooth(6.0,6.45,bar))+
-              smooth(14.45,15.0,bar)*(1-smooth(15.0,15.45,bar)));
- const settle=Math.sin(clamp((bar-9)/0.9,0,1)*Math.PI)*0.5*(bar>9&&bar<9.9?1:0)+
-              Math.sin(clamp((bar-18)/0.9,0,1)*Math.PI)*0.5*(bar>18&&bar<18.9?1:0);
+ const antic=(smooth(8.175,9.0,bar)*(1-smooth(9.0,9.675,bar))+
+              smooth(21.675,22.5,bar)*(1-smooth(22.5,23.175,bar)));
+ const settle=Math.sin(clamp((bar-13.5)/1.35,0,1)*Math.PI)*0.5*(bar>13.5&&bar<14.85?1:0)+
+              Math.sin(clamp((bar-27)/1.35,0,1)*Math.PI)*0.5*(bar>27&&bar<28.35?1:0);
  const breath=Math.sin(t*2.1)*1.6;               // respiração (ação secundária)
- const spinU=clamp((bar-6.2)/2.2,0,1), spinAng=spinU*Math.PI*2;
- const dip=smooth(15,15.9,bar)*(1-smooth(17.1,18,bar));
+ const spinU=clamp((bar-9.3)/3.3,0,1), spinAng=spinU*Math.PI*2;
+ const dip=smooth(22.5,23.85,bar)*(1-smooth(25.65,27,bar));
  const liftM=rise*14-antic*9+settle*3, liftW=smooth(0.14,0.6,bp)*(1-smooth(0.84,1.0,bp))*14-antic*9+settle*3;
  const manPelvis=[cx-offX+depthM*16+sway*6,floorY-195*scaleM-liftM];
  const womanAxisX=cx+offX+depthW*16-sway*6+Math.sin(spinAng)*24*spin-side*dip*8;
@@ -216,7 +220,7 @@ function pose(t){
  /* passo em caixa da valsa: frente-lado-junta, trás-lado-junta, um por compasso,
     com calcanhar levantando e ponta do pé marcando */
  function boxFoot(baseX,phase,dir,range){
-  const u=(((t/3)+phase)%2+2)%2;                    // ciclo de 2 compassos
+  const u=(((t/4.5)+phase)%2+2)%2;                    // ciclo de 2 compassos
   const seg=Math.floor(u*3)%6, fu=(u*3)%1;
   const keys=[[0,0],[dir*range,0],[dir*range*0.4,0],[dir*range*0.4,0],[-dir*range*0.6,0],[0,0],[0,0]];
   const a=keys[seg],b=keys[seg+1],e=fu*fu*(3-2*fu);
@@ -373,14 +377,24 @@ function draw(t){
      ctx.beginPath();ctx.ellipse(0,0,p.s*0.65,p.s*0.36,0,0,7);ctx.fill();ctx.restore();}
  }
  ctx.globalAlpha=1;
- const cycle=LINES.length*3, lt=t%cycle, idx=Math.floor(lt/3), ft=lt-idx*3;
- const aIn=Math.min(ft/0.9,1), aOut=Math.min((3-ft)/0.7,1), alpha=Math.min(aIn,aOut);
- const rise=(1-aIn)*14;
- ctx.save();ctx.globalAlpha=alpha;
- ctx.textAlign='center';ctx.textBaseline='middle';
+ /* escritas demoradas: cada linha fica 4,5s (8 linhas = 36s);
+    entra devagar letra por letra, fica, e sai suave no fim */
+ const LINE_T=4.5, cycle=LINES.length*LINE_T, lt=((t%cycle)+cycle)%cycle;
+ const idx=Math.floor(lt/LINE_T), ft=lt-idx*LINE_T;
+ const aOut=smooth(0,0.75,LINE_T-ft);            // saída suave nos últimos 0,75s
+ ctx.save();
+ ctx.textAlign='left';ctx.textBaseline='middle';
  ctx.shadowColor='rgba(255,170,200,0.8)';ctx.shadowBlur=18;
  ctx.fillStyle='#fff6e8';ctx.font='italic 600 34px Georgia,serif';
- ctx.fillText(LINES[idx],W/2,862+rise);
+ const line=LINES[idx], widths=[...line].map(ch=>ctx.measureText(ch).width);
+ const totalW=widths.reduce((a,b)=>a+b,0);
+ let lx=W/2-totalW/2;
+ for(let i=0;i<line.length;i++){
+   const aIn=smooth(i*0.05,i*0.05+0.55,ft);      // cada letra entra devagar
+   ctx.globalAlpha=aIn*aOut;
+   ctx.fillText(line[i],lx,862+(1-aIn)*12);
+   lx+=widths[i];
+ }
  ctx.shadowBlur=0;ctx.restore();
  for(let i=0;i<LINES.length;i++){
    ctx.globalAlpha=i===idx?0.95:0.30;ctx.fillStyle=i===idx?'#ffb7cd':'#ffffff';
