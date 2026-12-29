@@ -131,7 +131,7 @@ const hex2rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h
 const palette=Object.values(PAL).map(hex2rgb);
 const palNames=Object.keys(PAL);
 const points=[];
-const STEP=4.8;
+const STEP=5.4;
 for(let y=STEP/2;y<H;y+=STEP)for(let x=STEP/2;x<W;x+=STEP){
  const i=((y|0)*W+(x|0))*4, r=img[i],gg=img[i+1],b=img[i+2];
  if(r+gg+b===0)continue;
@@ -205,10 +205,10 @@ function draw(t){
  const barD=((t%24)+24)%24;
  const smD=(a,b,x)=>{const u=Math.min(Math.max((x-a)/(b-a),0),1);return u*u*(3-2*u);};
  const dipDraw=smD(15,15.9,barD)*(1-smD(17.1,18,barD));
- const travelX=Math.sin(orbit)*34-dipDraw*46;       // arco pelo salão; recua no dip pra caber
+ const travelX=Math.sin(orbit)*42-dipDraw*40;       // arco pelo salão; recua no dip pra caber
  const travelY=Math.cos(orbit*2)*4;                 // arco vertical do deslocamento
  const depth=1+0.04*Math.sin(orbit+1.2);            // perspectiva: frente/trás
- const lift=accent*10-anticipation*4+Math.sin(beat*2)*1.4;
+ const lift=accent*14-anticipation*5+Math.sin(beat*2)*2;
  const squashY=1-anticipation*0.022+accent*0.012;   // squash leve nas poses-chave
  const squashX=1+anticipation*0.016-accent*0.008;
  const lean=Math.sin(orbit)*0.05+Math.sin(beat)*0.008;
@@ -220,112 +220,109 @@ function draw(t){
 
  function dancePoint(p,tt=t){
    const beat=tt*Math.PI*2/3, orbit=tt*Math.PI*2/12;
-   let x=p.x, y=p.y;
-   // giro um em volta do outro: quem vem pra frente cresce um pouquinho
-   const front=p.woman?Math.sin(orbit):-Math.sin(orbit);
-   const px=p.woman?336:220;                        // eixo de cada um
-   if(!p.joined&&!p.waist){                          // mãos/cintura não se separam
-     const grow=1+front*0.05;
-     const foreshorten=0.96+0.04*Math.abs(Math.cos(orbit+(p.woman?0:Math.PI)));
-     x=px+(x-px)*grow*foreshorten;
-     x+=(p.woman?1:-1)*Math.cos(orbit)*11;          // trocam de lado no giro
-     y+=front*4;
-   }
-   // vestido rodando com atraso: a barra abre e balança depois do corpo
-   if(p.skirt){
-     const k=Math.min((p.y-428)/310,1);             // 0 na cintura, 1 na barra
-     const lag=0.7+k*1.1+Math.abs(p.x-336)/180;          // overlapping por camada
-     const flare=1+k*(0.11+0.10*Math.sin(beat-lag));
-     x=336+(x-336)*flare+Math.sin(beat-lag-0.5)*18*k*k;
-     y-=k*k*(4+5*Math.sin(beat-lag+0.3));
-   }
-   // passos dele: pernas alternam, sapato sai do chão no tempo
-   if(p.legs){
-     const side=p.x<228?0:Math.PI;
-     const k=Math.min((p.y-512)/220,1);
-     x+=Math.sin(beat+side)*11*k;
-     y-=Math.max(0,Math.sin(beat+side+0.7))*7*k;
-   }
-   // sapatilhas dela aparecendo e sumindo sob a saia, no ritmo
-   if(p.shoe&&p.woman){
-     const side=p.x<345?0:Math.PI;
-     x+=Math.sin(beat+side)*8;
-     y-=Math.max(0,Math.sin(beat+side+0.7))*5;
-   }
-   // mãos juntas desenhando um arco suave no alto
-   if(p.joined){
-     x+=Math.sin(beat*0.5)*10;                      // arco das mãos juntas
-     y+=(Math.cos(beat*0.5)-1)*5+Math.sin(beat+0.6)*5-3;
-   }
-   // cabelo com follow-through: pontas atrasam em relação à cabeça
-   if(p.hair){
-     const k=Math.min(Math.max((p.y-238)/110,0),1);
-     x+=Math.sin(beat-0.9-k*0.7)*(p.woman?7:4)*k;
-     y+=Math.cos(beat-0.7)*2.5*k;
-   }
-   // cabecinhas se olhando: inclinam um pro outro e balançam de leve
-   if(p.head){
-     const neckX=p.woman?336:220, neckY=338;
-     const tilt=(p.woman?-1:1)*(0.05+0.035*Math.sin(beat*0.5+(p.woman?0.9:0)));
-     const dx=x-neckX, dy=y-neckY;
-     x=neckX+dx*Math.cos(tilt)-dy*Math.sin(tilt);
-     y=neckY+dx*Math.sin(tilt)+dy*Math.cos(tilt)+Math.sin(beat+(p.woman?0.5:0))*2;
-   }
-   /* ===== coreografia v4 =====
-      6-9s: volta dela sob o braço dele (giro completo no próprio eixo)
-      15-18s: inclinação romântica (dip) com ele segurando
-      resto: valsa deslizando pelo salão */
    const bar=((tt%24)+24)%24;
    const smooth=(a,b,x)=>{const u=Math.min(Math.max((x-a)/(b-a),0),1);return u*u*(3-2*u);};
    const spinEnv=smooth(6,6.7,bar)*(1-smooth(8.3,9,bar));
    const dipEnv=smooth(15,15.9,bar)*(1-smooth(17.1,18,bar));
+   let x=p.x, y=p.y;
+   /* Movimento contínuo e bem visível dos DOIS, o tempo todo:
+      cada um balança, sobe/desce e dá passinhos no ritmo 3/4,
+      em oposição um ao outro, como numa valsa de verdade. */
+   const dir=p.woman?1:-1;
+   const sway=Math.sin(beat+dir*0.9);                 // balanço lateral
+   const bob=Math.abs(Math.sin(beat+dir*0.9));        // sobe e desce
+   const heightK=Math.min(Math.max((752-p.y)/520,0),1); // alto mexe mais que os pés
+   if(p.joined){
+     // mãos juntas: seguem o meio dos dois, desenhando arco, nunca se separam
+     x+=Math.sin(beat)*16;
+     y+=-bob*12+Math.cos(beat)*6-4;
+   }else if(p.waist){
+     x+=sway*10; y+=-bob*7;
+   }else{
+     // corpo inteiro de cada um (rosto incluído, sempre junto do corpo)
+     const pivotX=p.woman?336:220, pivotY=752;
+     const rot=dir*0.045*sway + (p.woman?-0.02:0.02);
+     const dx=x-pivotX, dy=y-pivotY;
+     x=pivotX+dx*Math.cos(rot)-dy*Math.sin(rot);
+     y=pivotY+dx*Math.sin(rot)+dy*Math.cos(rot);
+     x+=dir*sway*13*(0.35+0.65*heightK);              // passinho lateral
+     y+=-bob*13*(0.25+0.75*heightK);                  // pulinho da valsa
+     // giro um em volta do outro: trocam de lado devagar
+     x+=dir*Math.cos(orbit)*14;
+     const front=p.woman?Math.sin(orbit):-Math.sin(orbit);
+     x=pivotX+(x-pivotX)*(1+front*0.045);
+     y+=front*5;
+   }
+   // vestido rodando com atraso
+   if(p.skirt&&!p.joined){
+     const k=Math.min((p.y-428)/310,1);
+     const lag=0.8+k*1.2;
+     x+=(x-336)*k*0.16*Math.sin(beat-lag)+Math.sin(beat-lag-0.5)*20*k*k;
+     y-=k*k*(5+7*Math.abs(Math.sin(beat-lag)));
+   }
+   // passos: pernas dele e sapatilhas dela alternando
+   if(p.legs){
+     const side=p.x<228?0:Math.PI, k=Math.min((p.y-512)/220,1);
+     x+=Math.sin(beat+side)*13*k;
+     y-=Math.max(0,Math.sin(beat+side+0.7))*9*k;
+   }
+   if(p.shoe&&p.woman){
+     const side=p.x<345?0:Math.PI;
+     x+=Math.sin(beat+side)*10;
+     y-=Math.max(0,Math.sin(beat+side+0.7))*7;
+   }
+   // cabelo balançando com atraso, grudado na cabeça
+   if(p.hair){
+     const k=Math.min(Math.max((p.y-238)/110,0),1);
+     x+=Math.sin(beat-1.0-k*0.6)*(p.woman?8:5)*k;
+   }
+   /* Volta dela sob o braço dele (6-9s): ela inteira gira no próprio
+      eixo — rosto, cabelo, corpo e saia juntos, nada fica pra trás. */
    if(p.woman&&spinEnv>0&&!p.joined){
      const u=Math.min(Math.max((bar-6.2)/2.2,0),1);
-     const ang=u*Math.PI*2;                       // volta completa
-     const axisX=336+Math.sin(ang)*26;            // afasta e volta pra ele
-     const squeeze=Math.abs(Math.cos(ang))*0.55+0.45; // perfil no meio do giro
-     x=axisX+(x-336)*squeeze*spinEnv+(x-336)*(1-spinEnv)*0+ (spinEnv<1?(x-336)*0:0);
-     x=axisX+(p.x-336)*((1-spinEnv)+spinEnv*squeeze)+ (x-p.x)*(1-spinEnv*0.7);
-     if(p.skirt){const k=Math.min((p.y-428)/310,1);
-       x+=(x-336)*k*0.35*spinEnv; y-=k*k*16*spinEnv;} // saia abre no giro
-     if(p.hair)x+=Math.sin(ang-1.2)*10*spinEnv;   // cabelo atrasa no giro
-     y-=Math.sin(u*Math.PI)*6*spinEnv;
+     const ang=u*Math.PI*2;
+     const axisX=336+Math.sin(ang)*30;
+     const squeeze=0.38+0.62*Math.abs(Math.cos(ang));
+     const localX=(x-336)*((1-spinEnv)+spinEnv*squeeze);
+     x=(336*(1-spinEnv)+axisX*spinEnv)+localX;
+     y-=Math.sin(u*Math.PI)*10*spinEnv;
+     if(p.skirt){const k=Math.min((p.y-428)/310,1);x+=(x-axisX)*k*0.4*spinEnv;y-=k*k*18*spinEnv;}
    }
+   /* Inclinação romântica (15-18s): ela inteira inclina, ele segura. */
    if(dipEnv>0){
      if(p.woman&&!p.joined){
-       const px2=330,py2=700,ang2=(0.11+0.14*Math.min(Math.max((560-p.y)/240,0),1))*dipEnv; // inclina pra trás, tronco mais que saia
+       const px2=330,py2=720,ang2=0.20*dipEnv;
        const dx=x-px2,dy=y-py2;
        x=px2+dx*Math.cos(ang2)-dy*Math.sin(ang2);
        y=py2+dx*Math.sin(ang2)+dy*Math.cos(ang2);
-       if(p.skirt)y+=Math.min((p.y-428)/310,1)*10*dipEnv;
-       if(p.hair)y+=8*dipEnv;
      }else if(!p.woman&&!p.joined&&!p.waist){
-       const px2=220,py2=720,ang2=0.11*dipEnv;    // ele inclina pra ela
+       const px2=220,py2=735,ang2=0.10*dipEnv;
        const dx=x-px2,dy=y-py2;
        x=px2+dx*Math.cos(ang2)-dy*Math.sin(ang2);
        y=py2+dx*Math.sin(ang2)+dy*Math.cos(ang2);
      }
-     if(p.joined)y-=14*dipEnv;                    // mãos sobem no dip
+     if(p.joined)y-=16*dipEnv;
    }
-   // corpo inteiro inclina nas curvas, mais no alto que nos pés
    x+=(baseY-y)*lean;
    return [x,y];
  }
- function drawCouple(alphaMul,tt=t,trailOnly=false){
-   ctx.font='700 7.6px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
-   const womanFront=Math.sin(tt*Math.PI*2/12)>=0;   // quem está na frente no giro
-   const ordered=points.slice().sort((a,b)=>(a.woman===womanFront?1:-1)-(b.woman===womanFront?1:-1));
-   for(const p of ordered){
-     if(trailOnly&&!(p.skirt||p.hair||p.joined))continue; // trilha só do que balança
+ const manPts=points.filter(p=>!p.woman), womanPts=points.filter(p=>p.woman);
+ function drawCouple(alphaMul,tt=t,trailOnly=false,sparse=false){
+   ctx.font='700 8.4px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   const womanFront=Math.sin(tt*Math.PI*2/12)>=0;
+   const groups=womanFront?[manPts,womanPts]:[womanPts,manPts];
+   for(const group of groups)for(let i=0;i<group.length;i++){
+     if(sparse&&i%3)continue;
+     const p=group[i];
+     if(trailOnly&&!(p.skirt||p.hair||p.joined))continue;
      const [x,y]=dancePoint(p,tt);
-     const tw=0.82+0.18*Math.sin(tt*2.2+p.ph);
-     ctx.globalAlpha=tw*alphaMul;ctx.fillStyle=p.col;
+     ctx.globalAlpha=(0.85+0.15*Math.sin(tt*2.2+p.ph))*alphaMul;ctx.fillStyle=p.col;
      ctx.fillText(p.ch,x,y);
    }
  }
  ctx.save();
  ctx.translate(cx+travelX,baseY-lift+travelY);
- ctx.scale(1.22*depth*squashX,1.22*depth*squashY);
+ ctx.scale(1.10*depth*squashX,1.10*depth*squashY);
  ctx.translate(-cx,-baseY);
  drawCouple(0.10,t-0.24,true);                      // trilha de movimento
  drawCouple(0.16,t-0.12,true);
@@ -334,9 +331,9 @@ function draw(t){
  // reflexo das letras no chão, acompanhando a dança
  ctx.save();
  ctx.translate(cx+travelX,floorY+8);
- ctx.scale(1.22*depth,-0.20*depth);
+ ctx.scale(1.10*depth,-0.20*depth);
  ctx.translate(-cx,-baseY);
- drawCouple(0.08);
+ drawCouple(0.10,t,false,true);
  ctx.restore();ctx.globalAlpha=1;
 
  // pétalas e corações caindo devagar
