@@ -6,7 +6,7 @@
 </head><body><canvas id="c"></canvas>
 <script>
 "use strict";
-/* Casal dançando v13 — sorriso e vestido dela mais bonitos, estrelas brilhando/piscando, os dois piscando naturalmente e animação melhor. Base v12 — dança e bonecos melhorados: casal maior e mais definido, rostinhos legíveis sobre as letrinhas, braços livres elegantes, volta com easing suave, arcos e follow-through mais fluidos. Base v11 — sem legendas nem pontinhos embaixo; só o casal de letrinhas dançando valsa.
+/* Casal dançando v14 — olhos dela e dele mais bonitos e legíveis: íris colorida com anel escuro, pupila, dois brilhos, olhar um para o outro, cílios nela acompanhando a piscada e sobrancelhas desenhadas. Base v13 — sorriso e vestido dela mais bonitos, estrelas brilhando/piscando, os dois piscando naturalmente e animação melhor. Base v12 — dança e bonecos melhorados: casal maior e mais definido, rostinhos legíveis sobre as letrinhas, braços livres elegantes, volta com easing suave, arcos e follow-through mais fluidos. Base v11 — sem legendas nem pontinhos embaixo; só o casal de letrinhas dançando valsa.
    Ciclo total de 15s; coreografia completa de valsa nesse tempo,
    giro completo em 15s, volta e inclinação proporcionais, sem correr demais).
    Base v8 — valsa e bonecos melhorados com pesquisa (29/12/2026):
@@ -39,7 +39,8 @@ const PAL={skin:'#ffd9b8',skinD:'#eab48d',blush:'#ff9e9e',lip:'#c93b5e',eye:'#2b
  hairM:'#54381f',hairML:'#7a532e',hairW:'#96552c',hairWL:'#c07a3e',
  suit:'#5b86d6',suitD:'#2f4a82',suitL:'#9dbcf2',shirt:'#f5efe2',tie:'#c9a24b',
  dress:'#f06292',dressD:'#b81457',dressL:'#ffb1c9',dressW:'#ffe0ec',dressM:'#ff8fb5',dressPale:'#fff0f6',lipL:'#ff7d9c',shoe:'#463257',
- eyeW:'#fffaf2',brow:'#4a2c17',gold:'#e8c268',flower:'#ff6b9d',flowerC:'#ffe29a',nose:'#e0a173'};
+ eyeW:'#fffaf2',brow:'#4a2c17',gold:'#e8c268',flower:'#ff6b9d',flowerC:'#ffe29a',nose:'#e0a173',
+ pupil:'#1d1024',irisW:'#8a4b21',irisWL:'#c07a3e',irisM:'#4a2c17',irisML:'#7a532e',lidLine:'#7a4a2e'};
 
 /* ---------- pontos de letras presos a cada parte do corpo ---------- */
 const parts={};
@@ -69,9 +70,10 @@ grid('manTorso',-46,46,-162,8,5.1,(x,y)=>inPoly(x,y,[[-44,-158],[44,-158],[37,4]
  return PAL.suit;});
 grid('manHead',-36,36,-48,42,4.2,(x,y)=>(x/31)**2+(y/37)**2<=1||(x/27)**2+((y+36)/18)**2<=1,(x,y)=>{
  const eyeD=Math.min(dist(x,y,-11,-2),dist(x,y,11,-2));
- if(eyeD<3.4)return PAL.eye;
- if(eyeD<5.6)return PAL.eyeW;
- if(y>-13&&y<-8&&Math.abs(Math.abs(x)-11)<7)return PAL.brow;
+ if(eyeD<2.3)return PAL.pupil;
+ if(eyeD<4.4)return PAL.irisM;
+ if(eyeD<6.3)return PAL.eyeW;
+ if(y>-13.5&&y<-8.6&&Math.abs(Math.abs(x)-11)<7.2)return PAL.brow;
  if(dist(x,y,0,7)<3.4)return PAL.nose;
  if(y>13&&y<20&&Math.abs(x)<9&&Math.abs(y-(15+Math.cos(x*0.16)*2.4))<2.6)return PAL.lip;
  if(dist(x,y,-19,10)<5.6||dist(x,y,19,10)<5.6)return PAL.blush;
@@ -114,10 +116,11 @@ grid('womanHead',-35,35,-44,40,4.2,(x,y)=>(x/30)**2+(y/36)**2<=1,(x,y)=>{
  if(dist(x,y,20,-29)<6.4)return PAL.flower;
  if(dist(x,y,20,-29)<2.8)return PAL.flowerC;
  const eyeD=Math.min(dist(x,y,-10.5,-2),dist(x,y,10.5,-2));
- if(eyeD<3.4)return PAL.eye;
- if(eyeD<5.8)return PAL.eyeW;
- if(y>-9&&y<-5.4&&Math.abs(Math.abs(x)-10.5)<6.4)return PAL.eye;
- if(y>-14&&y<-9.6&&Math.abs(Math.abs(x)-10.5)<6.6)return PAL.brow;
+ if(eyeD<2.3)return PAL.pupil;
+ if(eyeD<4.4)return PAL.irisW;
+ if(eyeD<6.4)return PAL.eyeW;
+ if(y>-8.8&&y<-5.6&&Math.abs(Math.abs(x)-10.5)<6.2)return PAL.lidLine;
+ if(y>-14.5&&y<-9.8&&Math.abs(Math.abs(x)-10.5)<6.8)return PAL.brow;
  if(dist(x,y,0,7)<3.2)return PAL.nose;
  if(y>11.5&&y<21&&Math.abs(x)<10.2&&Math.abs(y-(14.1+Math.cos(x*0.15)*2.9))<3.0)return Math.abs(x)<5.5?PAL.lip:PAL.lipL;
  if(dist(x,y,-18,10)<6||dist(x,y,18,10)<6)return PAL.blush;
@@ -273,7 +276,7 @@ function drawRigid(name,origin,angle,scaleX,alpha,t,extra,scaleY){
   ctx.globalAlpha=(0.88+0.12*Math.sin(t*2.2+p.ph))*alpha;
   /* piscada breve a cada poucos segundos, desencontrada entre os dois */
   const openness=(name==='womanHead'||name==='manHead')?blinkOpen(name==='womanHead',t):1;
-  ctx.fillStyle=((p.col===PAL.eye||p.col===PAL.eyeW)&&openness<0.42&&(name==='manHead'||name==='womanHead'))?PAL.skinD:p.col;
+  ctx.fillStyle=(((p.col===PAL.eye||p.col===PAL.eyeW||p.col===PAL.pupil||p.col===PAL.irisW||p.col===PAL.irisM))&&openness<0.42&&(name==='manHead'||name==='womanHead'))?PAL.skinD:p.col;
   ctx.fillText(p.ch,wx,wy);
  }
 }
@@ -292,23 +295,79 @@ function drawLimb(name,a,mid,b,alpha,t){
  }
 }
 
-function drawFace(head,angle,squeeze,scale,woman,t,alpha){
+function drawFace(head,angle,squeeze,scale,woman,t,alpha,gaze=0){
  ctx.save();ctx.translate(head[0],head[1]);ctx.rotate(angle);ctx.scale(squeeze*scale*1.1,scale*1.1);
  ctx.globalAlpha=alpha;
  const blink=blinkOpen(woman,t);
  for(const sx of [-1,1]){
-  /* pálpebra descendo sobre o olho conforme a piscada */
-  ctx.fillStyle='rgba(255,250,242,0.95)';ctx.beginPath();ctx.ellipse(sx*10.5,-2,3.6,Math.max(0.35,4.35*blink),0,0,7);ctx.fill();
-  if(blink>0.22){ctx.fillStyle='#2b1b2e';ctx.beginPath();ctx.ellipse(sx*10.5,-1.6,2.0,Math.max(0.25,2.95*blink),0,0,7);ctx.fill();}
-  if(blink>0.55){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx*10.5-0.8,-3.0,0.85,0,7);ctx.fill();}
-  ctx.strokeStyle='#2b1b2e';ctx.lineWidth=1.45;ctx.lineCap='round';
-  ctx.beginPath();ctx.arc(sx*10.5,-2.1,4.15,Math.PI*(1.08+0.22*(1-blink)),Math.PI*(1.92-0.22*(1-blink)));ctx.stroke();
-  if(blink<0.45){ctx.beginPath();ctx.arc(sx*10.5,-4.7,4.0,Math.PI*0.16,Math.PI*0.84);ctx.stroke();} /* olhinho fechado sorrindo */
-  ctx.strokeStyle='#4a2c17';ctx.lineWidth=1.7;
-  ctx.beginPath();ctx.arc(sx*10.5,-7.5-(1-blink)*0.7,5.2,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
-  if(woman){ctx.strokeStyle='#2b1b2e';ctx.lineWidth=1.35;
-   for(let i=0;i<3;i++){const ly=-5.6+i*1.7+(1-blink)*2.4;
-    ctx.beginPath();ctx.moveTo(sx*(13.6+i*0.7),ly);ctx.lineTo(sx*(16.7+i*0.7),ly-1.8+ (1-blink)*2.6);ctx.stroke();}}
+  /* olho amendoado bonito: branco, íris colorida com anel escuro, pupila e
+     dois brilhos; o olhar vai um para o outro e a pálpebra desce na piscada */
+  const ex=sx*10.5, ey=-2, open=blink;
+  const lidY=ey-5.1+(1-open)*9.2;               // borda da pálpebra
+  const almond=()=>{ctx.beginPath();
+   ctx.moveTo(ex-4.8,ey+0.7);
+   ctx.quadraticCurveTo(ex,ey-5.7,ex+4.8,ey+0.7);
+   ctx.quadraticCurveTo(ex,ey+4.6,ex-4.8,ey+0.7);ctx.closePath();};
+  /* sombra suave embaixo do olho */
+  ctx.fillStyle='rgba(224,161,115,0.20)';
+  ctx.beginPath();ctx.ellipse(ex,ey+4.3,4.6,1.5,0,0,7);ctx.fill();
+  ctx.save();almond();ctx.clip();
+  const sclera=ctx.createLinearGradient(0,ey-5.5,0,ey+4.5);
+  sclera.addColorStop(0,'#fffdf8');sclera.addColorStop(1,'#ffe7d2');
+  ctx.fillStyle=sclera;ctx.fillRect(ex-5.2,ey-6,10.4,11);
+  if(open>0.10){
+   const ix=ex+gaze*0.95, iy=ey-0.25;
+   const iris=ctx.createRadialGradient(ix-0.9,iy-1.1,0.4,ix,iy,3.15);
+   if(woman){iris.addColorStop(0,'#d99a55');iris.addColorStop(0.55,'#9a5a28');iris.addColorStop(1,'#5e3413');}
+   else{iris.addColorStop(0,'#8a5a33');iris.addColorStop(0.55,'#54381f');iris.addColorStop(1,'#2e1c0e');}
+   ctx.fillStyle=iris;ctx.beginPath();ctx.arc(ix,iy,3.1,0,7);ctx.fill();
+   ctx.strokeStyle='rgba(43,27,46,0.85)';ctx.lineWidth=0.75;   /* anel escuro da íris */
+   ctx.beginPath();ctx.arc(ix,iy,3.05,0,7);ctx.stroke();
+   ctx.fillStyle='#1d1024';ctx.beginPath();ctx.arc(ix,iy,1.5,0,7);ctx.fill(); /* pupila */
+   ctx.fillStyle='rgba(255,255,255,0.96)';
+   ctx.beginPath();ctx.arc(ix-1.05,iy-1.25,0.95,0,7);ctx.fill();  /* brilho principal */
+   ctx.fillStyle='rgba(255,255,255,0.75)';
+   ctx.beginPath();ctx.arc(ix+1.15,iy+1.35,0.45,0,7);ctx.fill();  /* brilho de baixo */
+  }
+  /* pálpebra de pele descendo conforme a piscada */
+  const lid=ctx.createLinearGradient(0,ey-6,0,lidY+2);
+  lid.addColorStop(0,'#ffdfc4');lid.addColorStop(1,'#f3c49b');
+  ctx.fillStyle=lid;ctx.beginPath();
+  ctx.moveTo(ex-5.4,ey-6.2);ctx.lineTo(ex+5.4,ey-6.2);ctx.lineTo(ex+5.4,lidY);
+  ctx.quadraticCurveTo(ex,lidY+1.7,ex-5.4,lidY);ctx.closePath();ctx.fill();
+  ctx.restore();
+  /* linha dos cílios acompanhando a pálpebra; fechado vira olhinho sorrindo */
+  const lashY=u=>{const a=ey+0.7,b=lidY-0.9,c=ey+0.35;
+   return (1-u)*(1-u)*a+2*(1-u)*u*b+u*u*c;};
+  ctx.strokeStyle='#2b1b2e';ctx.lineWidth=woman?1.95:1.55;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(ex-4.8,ey+0.7);
+  ctx.quadraticCurveTo(ex,lidY-0.9,ex+4.8,ey+0.35);ctx.stroke();
+  if(woman&&open>0.35){ /* pontinha levantada no canto externo */
+   ctx.lineWidth=1.6;ctx.beginPath();
+   ctx.moveTo(ex+sx*4.55,ey+0.45);
+   ctx.quadraticCurveTo(ex+sx*5.9,ey-0.5,ex+sx*6.7,ey-1.7*open);ctx.stroke();}
+  /* linha de baixo discreta e vinco da pálpebra */
+  ctx.strokeStyle='rgba(122,74,46,0.38)';ctx.lineWidth=1.0;
+  ctx.beginPath();ctx.moveTo(ex-4.2,ey+1.15);
+  ctx.quadraticCurveTo(ex,ey+4.75,ex+4.2,ey+1.05);ctx.stroke();
+  if(open>0.3){ctx.strokeStyle=`rgba(122,74,46,${0.34*open})`;
+   ctx.beginPath();ctx.moveTo(ex-4.4,ey-3.6);
+   ctx.quadraticCurveTo(ex,ey-7.3,ex+4.4,ey-3.9);ctx.stroke();}
+  if(woman){ /* cílios em leque, acompanhando a piscada */
+   ctx.strokeStyle='#2b1b2e';ctx.lineWidth=1.3;
+   for(let i=0;i<5;i++){const u=0.14+i*0.18,bx=ex-4.8+u*9.6,by=lashY(u);
+    const out=(u-0.5)*2, len=1.55+0.85*Math.abs(out);
+    ctx.beginPath();ctx.moveTo(bx,by);
+    ctx.quadraticCurveTo(bx+sx*out*0.55,by-len*open+(1-open)*0.9,
+                         bx+sx*(out*0.95+0.35),by-len*1.25*open+(1-open)*1.9);
+    ctx.stroke();}}
+  /* sobrancelha desenhada: arqueada e fina nela, mais reta e marcada nele */
+  const by=(woman?-10.9:-10.3)-(1-open)*0.45, arch=woman?2.7:1.8;
+  ctx.fillStyle='rgba(74,44,23,0.94)';ctx.beginPath();
+  ctx.moveTo(ex-sx*5.7,by+0.9);
+  ctx.quadraticCurveTo(ex-sx*0.6,by-arch,ex+sx*5.9,by+0.35);
+  ctx.quadraticCurveTo(ex,by+(woman?0.75:1.25),ex-sx*5.7,by+0.9);
+  ctx.closePath();ctx.fill();
   ctx.fillStyle=woman?'rgba(255,118,145,0.62)':'rgba(255,130,150,0.55)';
   ctx.beginPath();ctx.ellipse(sx*18,10,5.8,3.7,0,0,7);ctx.fill();
  }
@@ -370,7 +429,7 @@ function drawCouple(P,alpha,t,sparse=false){
   drawRigid('manTorso',P.manPelvis,P.manLean,P.squeezeM*P.scaleM*(1+P.breath*0.004),alpha,t,null,P.scaleM);
   /* cabeça rígida, olhar voltado para ela */
   drawRigid('manHead',P.manHead,P.manLean*0.72+0.085*P.inner+Math.sin(P.beat-0.9)*0.035,P.squeezeM*P.scaleM*1.1,alpha,t,null,P.scaleM*1.1);
-  if(!sparse)drawFace(P.manHead,P.manLean*0.72+0.085*P.inner+Math.sin(P.beat-0.9)*0.035,P.squeezeM,P.scaleM,false,t,alpha);
+  if(!sparse)drawFace(P.manHead,P.manLean*0.72+0.085*P.inner+Math.sin(P.beat-0.9)*0.035,P.squeezeM,P.scaleM,false,t,alpha,P.inner);
  }
  function drawWoman(){
   /* cabelo com atraso do giro e do compasso */
@@ -387,7 +446,7 @@ function drawCouple(P,alpha,t,sparse=false){
   drawRigid('womanTorso',P.womanPelvis,P.womanLean,P.squeeze*P.scaleW*(1-P.breath*0.004),alpha,t,null,P.scaleW);
   if(!sparse)drawDressSparkles(P,t,alpha);
   drawRigid('womanHead',P.womanHead,P.womanLean*0.72-0.085*P.inner-Math.sin(P.beat-0.9)*0.035,P.squeeze*P.scaleW*1.1,alpha,t,null,P.scaleW*1.1);
-  if(!sparse)drawFace(P.womanHead,P.womanLean*0.72-0.085*P.inner-Math.sin(P.beat-0.9)*0.035,P.squeeze,P.scaleW,true,t,alpha);
+  if(!sparse)drawFace(P.womanHead,P.womanLean*0.72-0.085*P.inner-Math.sin(P.beat-0.9)*0.035,P.squeeze,P.scaleW,true,t,alpha,-P.inner);
   drawLimb('womanArmOut',P.womanShOut,P.womanElbowOut,P.womanFree,alpha,t);
  }
  /* staging: halo suave atrás do casal para mostrar bem os bonecos */
